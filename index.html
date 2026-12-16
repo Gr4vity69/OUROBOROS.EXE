@@ -69,6 +69,13 @@
   #ideCode .ln{color:#3a5a3a;display:inline-block;width:22px;user-select:none}
   #ideCode .kw{color:var(--g3)}
   #ideCode .fixed{color:#4a6b4a}
+  #ideCode .line{display:flex;align-items:center;gap:6px;cursor:pointer;border-radius:4px;padding:1px 2px}
+  #ideCode .line:hover{background:rgba(158,206,106,.06)}
+  #ideCode .codewrap{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ideCode .del{font:inherit;font-size:12px;background:transparent;border:1px solid transparent;color:#6b4a4a;width:32px;height:32px;border-radius:5px;cursor:pointer;flex:none}
+  #ideCode .del:active{color:#ff8f8f;border-color:#ff8f8f}
+  .addline{width:100%;font:inherit;font-size:13px;background:transparent;border:1px dashed var(--line);color:var(--g2);padding:10px;border-radius:6px;cursor:pointer;margin-top:8px}
+  .addline:active{border-color:var(--g3);color:var(--g3)}
   #ideCode .cmt{color:#3a5a3a;font-style:italic}
   .holebtn{font:inherit;font-size:13px;background:rgba(224,175,104,.08);border:1px dashed var(--amber);
     color:var(--amber);padding:3px 12px;border-radius:5px;cursor:pointer;animation:blink 1.2s steps(2) infinite}
@@ -195,14 +202,16 @@ function toggleMute(){
 /* ============================ lógica pura ============================ */
 //__LOGIC_START__
 const STMTS={
-  suelo:{sig:['x','w'],label:'suelo(x, ancho)'},
-  trampolin:{sig:['x'],label:'trampolin(x)'},
-  plataforma:{sig:['x','w','y'],label:'plataforma(x, ancho, y)'},
-  plataformaMovil:{sig:['x'],label:'plataformaMovil(x, sube hasta y=2)'},
-  puerta:{sig:['x','y'],label:'puerta(x, y)'},
+  suelo:{sig:['x','w'],def:{x:[0,38,8],w:[1,14,5]}},
+  plataforma:{sig:['x','w','y'],def:{x:[0,38,6],w:[1,12,5],y:[0,8,3]}},
+  trampolin:{sig:['x'],def:{x:[0,38,12]}},
+  plataformaMovil:{sig:['x','y1','y2'],def:{x:[0,38,20],y1:[0,8,7],y2:[0,8,2]}},
+  puerta:{sig:['x','y'],def:{x:[0,38,20],y:[0,8,6]}},
+  bug:{sig:['x','rango'],def:{x:[0,38,15],rango:[1,6,3]}},
 };
 const LEVELS=[
-  { file:'nivel_1_hola.js', name:'hola mundo', w:28, spawn:[2,5],
+  { file:'nivel_1_hola.js', name:'hola mundo', w:28, spawn:[2,5], budget:6,
+    story:['EL CLIENTE: «el nivel 1 se cayó','en un agujero. arréglalo.»'],
     base:[
       '............................',
       '............................',
@@ -210,73 +219,138 @@ const LEVELS=[
       '............................',
       '............................',
       '...C....................C...',
-      '........T.C.................',
+      '........T..C................',
       '##########........##########',
       '##########........##########',
     ],
     prog:[
-      {name:'suelo', p:{x:0,w:10}, fixed:true},
-      {name:'suelo', hole:true, rect:[10,6,8,3], def:{suelo:{x:[10,17,12],w:[4,10,8]}}},
-      {name:'puerta', p:{x:23,y:6}, fixed:true},
+      {name:'suelo', p:{x:0,w:10}},
+      {name:'puerta', p:{x:23,y:6}},
     ]},
-  { file:'nivel_2_salto_de_fe.js', name:'salto de fe', w:30, spawn:[2,5],
+  { file:'nivel_2_el_camino.js', name:'el camino', w:32, spawn:[2,5], budget:7,
+    story:['EL CLIENTE: «dos agujeros y','un pincho. sí, en el camino.»'],
     base:[
-      '..............................',
-      '..............................',
-      '....................C.........',
-      '..............................',
-      '..............................',
-      '............C.................',
-      '......T...C...................',
-      '##############################',
-      '##############################',
+      '................................',
+      '................................',
+      '................................',
+      '................................',
+      '................................',
+      '...C........................C...',
+      '.....T..........W.....C.........',
+      '#######.......#####.......######',
+      '#######.......#####.......######',
     ],
     prog:[
-      {name:'suelo', p:{x:0,w:30}, fixed:true},
-      {name:'plataforma', p:{x:16,y:3,w:11}, fixed:true},
-      {name:'trampolin', hole:true, rect:[9,6,8,1], def:{trampolin:{x:[9,16,14]}}},
-      {name:'puerta', p:{x:24,y:2}, fixed:true},
+      {name:'suelo', p:{x:0,w:7}},
+      {name:'puerta', p:{x:30,y:6}},
     ]},
-  { file:'nivel_3_release_final.js', name:'release final', w:34, spawn:[2,5],
+  { file:'nivel_3_qa_report.js', name:'qa report', w:32, spawn:[2,5], budget:8,
+    story:['QA: «la puerta quedó flotando,','hay un bug suelto y pinchos.»'],
     base:[
-      '...............................C..',
+      '................................',
+      '................................',
+      '...........................C....',
+      '................................',
+      '................................',
+      '........C.....................C.',
+      '.....T......WW..................',
+      '################################',
+      '################################',
+    ],
+    prog:[
+      {name:'suelo', p:{x:0,w:32}},
+      {name:'trampolin', p:{x:20}},
+      {name:'puerta', p:{x:26,y:2}},
+      {name:'bug', p:{x:15,rango:3}},
+    ]},
+  { file:'nivel_4_recortes.js', name:'recortes', w:34, spawn:[2,5], budget:3,
+    story:['DIRECCIÓN: «recortes: quedan','solo 3 líneas de memoria.»'],
+    base:[
       '..................................',
       '..................................',
       '..................................',
       '..................................',
-      '................C.................',
-      '......T...C.......................',
+      '..................................',
+      '...C........................C.....',
+      '......T...C.........WW............',
+      '########.......###################',
+      '########.......###################',
+    ],
+    prog:[
+      {name:'suelo', p:{x:0,w:8}},
+      {name:'puerta', p:{x:31,y:6}},
+    ]},
+  { file:'nivel_5_el_ascensor.js', name:'el ascensor', w:34, spawn:[2,5], budget:6,
+    story:['QA: «el ascensor no llega a la','puerta. y hay un bug suelto.»'],
+    base:[
+      '..................................',
+      '............................C.....',
+      '..................................',
+      '..................................',
+      '..................................',
+      '..............................C...',
+      '......T...C.......W...............',
       '########.....#####################',
       '########.....#####################',
     ],
     prog:[
-      {name:'suelo', p:{x:0,w:8}, fixed:true},
-      {name:'suelo', hole:true, rect:[8,6,5,3], def:{suelo:{x:[8,12,10],w:[4,8,5]}}},
-      {name:'plataformaMovil', hole:true, rect:[20,4,4,4],
-        def:{plataformaMovil:{x:[20,24,22]}, trampolin:{x:[19,25,22]}}},
-      {name:'plataforma', p:{x:26,y:2,w:8}, fixed:true},
-      {name:'puerta', p:{x:30,y:1}, fixed:true},
+      {name:'suelo', p:{x:0,w:8}},
+      {name:'plataformaMovil', p:{x:22,y1:7,y2:2}},
+      {name:'bug', p:{x:17,rango:2}},
+      {name:'puerta', p:{x:30,y:1}},
+    ]},
+  { file:'nivel_6_golden_master.js', name:'golden master', w:40, spawn:[2,5], budget:8,
+    story:['GOLDEN MASTER: el envío final.','3 huecos, un bug, suerte.'],
+    base:[
+      '........................................',
+      '........................................',
+      '........................................',
+      '..................................C.....',
+      '........................................',
+      '........................................',
+      '.....T...C.....WW...C...................',
+      '#######.....######......################',
+      '#######.....######......################',
+    ],
+    prog:[
+      {name:'suelo', p:{x:0,w:7}},
+      {name:'bug', p:{x:13,rango:4}},
+      {name:'puerta', p:{x:37,y:3}},
     ]},
 ];
-function holesOf(lv){ return lv.prog.filter(s=>s.hole); }
-function errorsOf(lv){ return holesOf(lv).filter(h=>!h.set).length; }
+function validate(lv){
+  const errs=[];
+  if(lv.prog.length>lv.budget) errs.push('memoria llena: '+lv.prog.length+'/'+lv.budget+' líneas');
+  if(!lv.prog.some(s=>s.name==='puerta')) errs.push('sin puerta(x, y) no hay final');
+  return errs;
+}
 function compileLevel(li){
   const lv=LEVELS[li], W=lv.w, H=9;
   const t=[];
   for(let y=0;y<H;y++){ const r=[]; for(let x=0;x<W;x++) r.push(lv.base[y][x]||'.'); t.push(r); }
-  const movers=[];
+  const movers=[], bugs=[];
+  let coffeeTotal=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++) if(t[y][x]==='C') coffeeTotal++;
   for(const st of lv.prog){
-    if(st.hole && !st.set) continue;
-    const p=st.hole?st.set:st.p;
+    const p=st.p;
     switch(st.name){
-      case 'suelo': for(let x=p.x;x<p.x+p.w;x++){ t[7][x]='#'; t[8][x]='#'; } break;
-      case 'plataforma': for(let x=p.x;x<p.x+p.w;x++) t[p.y][x]='#'; break;
-      case 'trampolin': t[6][p.x]='J'; break;
-      case 'puerta': t[p.y][p.x]='D'; break;
-      case 'plataformaMovil': movers.push({x:p.x*16,w:48,top:p.y2!==undefined?p.y2*16:32,bottom:6*16,ph:0,py:96}); break;
+      case 'suelo': for(let x=p.x;x<Math.min(p.x+p.w,W);x++){ t[7][x]='#'; t[8][x]='#'; } break;
+      case 'plataforma': for(let x=p.x;x<Math.min(p.x+p.w,W);x++) t[p.y][x]='#'; break;
+      case 'trampolin': if(p.x<W) t[6][p.x]='J'; if(p.x+1<W) t[6][p.x+1]='J'; break;
+      case 'puerta': if(p.x<W&&p.y>=0&&p.y<9) t[p.y][p.x]='D'; break;
+      case 'plataformaMovil':{
+        const a=Math.min(p.y1,p.y2)*16, b=Math.max(p.y1,p.y2)*16;
+        movers.push({x:Math.min(p.x,W-3)*16,w:48,top:a,bottom:b,ph:0,py:b,dy:0});
+        break;
+      }
+      case 'bug': bugs.push({
+        min:Math.max(0,(p.x-p.rango)*16),
+        max:Math.min(W*16-14,(p.x+p.rango)*16),
+        x:p.x*16, dir:1, y:6*16+6});
+        break;
     }
   }
-  return {t,movers,W,H};
+  return {t,movers,bugs,W,H,coffeeTotal};
 }
 const G=0.34, JUMPV=-5.5, TRAMPV=-7.4, MAXVX=1.7, PW=10, PH=13;
 function updateMovers(L){
@@ -285,6 +359,13 @@ function updateMovers(L){
     const prev=m.py;
     m.py=m.bottom+(m.top-m.bottom)*(0.5-0.5*Math.cos(m.ph));
     m.dy=m.py-prev;
+  }
+}
+function updateBugs(L){
+  for(const b of L.bugs){
+    b.x+=0.55*b.dir;
+    if(b.x<=b.min){ b.x=b.min; b.dir=1; }
+    if(b.x>=b.max){ b.x=b.max; b.dir=-1; }
   }
 }
 function stepPlayer(P,inp,L){
@@ -334,6 +415,15 @@ function stepPlayer(P,inp,L){
   if(P.x<0)P.x=0;
   if(P.x>L.W*16-PW)P.x=L.W*16-PW;
   if(P.y>9*16+40) return 'fall';
+  {
+    const x0=Math.max(0,Math.floor((P.x+3)/16)), x1=Math.min(L.W-1,Math.floor((P.x+PW-4)/16));
+    const y0=Math.max(0,Math.floor((P.y+4)/16)), y1=Math.min(8,Math.floor((P.y+PH-1)/16));
+    for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)
+      if(L.t[ty][tx]==='W') return 'spike';
+  }
+  for(const b of L.bugs){
+    if(P.x<b.x+12&&P.x+PW>b.x&&P.y<b.y+10&&P.y+PH>b.y) return 'bug';
+  }
   const tx=Math.floor((P.x+PW/2)/16), ty=Math.floor((P.y+PH/2)/16);
   if(ty>=0&&ty<9&&tx>=0&&tx<L.W){
     if(L.t[ty][tx]==='C'){ L.t[ty][tx]='.'; return 'coffee'; }
@@ -358,6 +448,7 @@ const gameCv=document.createElement('canvas'); gameCv.width=160; gameCv.height=1
 const g=gameCv.getContext('2d');
 const PC=['#0f380f','#306230','#8bac0f','#e0f8d0'];
 let li=0, L=null, P=null, state='off', stateT=0, deaths=0, coffee=0;
+let deathReason='CAÍDA AL VACÍO';
 let camX=0, glitchT=0, promptOn=false, tFrame=0;
 let best=[]; try{ best=JSON.parse(localStorage.getItem('devboy_best')||'[]'); }catch(e){}
 
@@ -365,8 +456,7 @@ function loadLevel(i,keepMsg){
   li=i; L=compileLevel(i); coffee=0;
   P={x:LEVELS[i].spawn[0]*16+3,y:LEVELS[i].spawn[1]*16,vx:0,vy:0,g:false,face:1,anim:0,coyote:0,aPrev:false,upPrev:false};
   state='title'; stateT=0;
-  const n=errorsOf(LEVELS[i]);
-  toast(n>0?`${LEVELS[i].file}: ${n} hueco${n>1?'s':''} sin implementar — busca el terminal ▸`:`${LEVELS[i].file}: sin errores`);
+  toast(`${LEVELS[i].file}: ${LEVELS[i].prog.length}/${LEVELS[i].budget} líneas de memoria`);
 }
 function resetPlayer(){
   P.x=LEVELS[li].spawn[0]*16+3; P.y=LEVELS[li].spawn[1]*16;
@@ -411,6 +501,10 @@ function drawWorld(){
       g.fillStyle=PC[3]; g.fillRect(px+4,py+6+bob,8,7);
       g.fillStyle=PC[0]; g.fillRect(px+4,py+6+bob,8,2);
       g.fillStyle=PC[2]; g.fillRect(px+6,py+2+bob,1,3); g.fillRect(px+9,py+1+bob,1,4);
+    } else if(c==='W'){
+      g.fillStyle=PC[2];
+      for(let i=0;i<4;i++){ g.beginPath(); g.moveTo(px+i*4,py+16); g.lineTo(px+i*4+2,py+7); g.lineTo(px+i*4+4,py+16); g.fill(); }
+      g.fillStyle=PC[0]; g.fillRect(px+2,py+13,1,2); g.fillRect(px+9,py+12,1,2); g.fillRect(px+13,py+13,1,2);
     }
   }
   for(const m of L.movers){
@@ -418,20 +512,20 @@ function drawWorld(){
     g.fillStyle=PC[2]; g.fillRect(m.x+1,m.py+1,m.w-2,2);
     text('↕',m.x+m.w/2-3,m.py+2,PC[3],7);
   }
-  for(const h of holesOf(LEVELS[li])){
-    if(h.set) continue;
-    const r=h.rect, jx=Math.round(Math.sin(tFrame*.3)*1.2);
-    g.strokeStyle=PC[3]; g.globalAlpha=.4+.3*Math.sin(tFrame*.15); g.setLineDash([3,3]);
-    g.strokeRect(r[0]*16+1+jx,r[1]*16+1,r[2]*16-2,r[3]*16-2);
-    g.setLineDash([]); g.globalAlpha=1;
-    text(h.name+'( null )',r[0]*16+2,r[1]*16-8,PC[3],7);
+  for(const b of L.bugs){
+    const jx=((tFrame*7|0)%3)-1;
+    g.fillStyle=PC[1]; g.fillRect(b.x+jx,b.y,12,10);
+    g.fillStyle=PC[3];
+    if((tFrame/8|0)%2){ g.fillRect(b.x+2+jx,b.y+2,2,2); g.fillRect(b.x+8+jx,b.y+2,2,2); }
+    g.fillStyle=PC[0]; g.fillRect(b.x+3+jx,b.y+6,6,2);
+    g.fillStyle=PC[2]; g.fillRect(b.x+jx,b.y+9,12,1);
   }
   drawPlayer();
   g.restore();
   g.fillStyle='rgba(15,56,15,.85)'; g.fillRect(0,0,160,11);
   text(LEVELS[li].file,3,2,PC[2],7);
   g.fillStyle=PC[3]; g.fillRect(104,2,6,6); g.fillStyle=PC[0]; g.fillRect(104,2,6,2);
-  text(`${coffee}/3`,113,2,PC[2],7);
+  text(`${coffee}/${L.coffeeTotal}`,113,2,PC[2],7);
   text(`×${deaths}`,142,2,PC[2],7);
   if(promptOn){
     g.fillStyle=PC[0]; g.fillRect(36,98,88,14); g.strokeStyle=PC[3]; g.strokeRect(36.5,98.5,87,13);
@@ -475,11 +569,10 @@ function renderGame(){
   }
   if(state==='title'){
     g.fillStyle=PC[0]; g.fillRect(0,0,160,144);
-    text(lv.file,14,40,PC[3],10);
-    text('objetivo: llega a la puerta',16,60,PC[2],8);
-    const n=errorsOf(lv);
-    if(n>0){ text(`${n} parte${n>1?'s':''} del nivel sin programar`,16,76,PC[2],8); text('(usa el terminal ▸ dentro del juego)',10,88,PC[1],8); }
-    if((stateT*2|0)%2) text('A ▸ jugar',56,116,PC[3],8);
+    text(lv.file,14,34,PC[3],10);
+    lv.story.forEach((st,i)=>text(st,8,54+i*11,PC[2],8));
+    text(`memoria: ${lv.prog.length}/${lv.budget} líneas`,8,54+lv.story.length*11+6,PC[1],8);
+    if((stateT*2|0)%2) text('A ▸ jugar',56,120,PC[3],8);
     return;
   }
   if(state==='inject'){
@@ -488,7 +581,7 @@ function renderGame(){
     if(stateT>.5) text('OK ✓ — inyectando nivel',24,78,PC[3],9);
     return;
   }
-  if(state==='complete'){ drawWorld(); drawOverlayBox(['NIVEL COMPLETADO',`café: ${coffee}/3   caídas: ${deaths}`,'A ▸ siguiente']); return; }
+  if(state==='complete'){ drawWorld(); drawOverlayBox(['NIVEL COMPLETADO',`café: ${coffee}/${L.coffeeTotal}   caídas: ${deaths}`,'A ▸ siguiente']); return; }
   if(state==='end'){
     g.fillStyle=PC[0]; g.fillRect(0,0,160,144);
     text('FIN DE LA DEMO',30,36,PC[3],12);
@@ -503,7 +596,8 @@ function renderGame(){
       const sy=(Math.random()*130)|0, h=2+(Math.random()*10|0);
       g.drawImage(gameCv,0,sy,160,h,(Math.random()*16-8)|0,sy,160,h);
     }
-    text('¡CAÍDA AL VACÍO!',40,64,PC[3],10);
+    text(deathReason,deathReason.length>14?28:40,60,PC[3],10);
+    if(deathReason!=='CAÍDA AL VACÍO') text('arréglalo en el IDE',38,78,PC[2],8);
   }
 }
 
@@ -827,94 +921,105 @@ const ideEl=document.getElementById('ide'), ideFile=document.getElementById('ide
 const ideErr=document.getElementById('ideErr'), ideCode=document.getElementById('ideCode');
 const ideEdit=document.getElementById('ideEdit'), ideMsg=document.getElementById('ideMsg');
 const idePrev=document.getElementById('idePrev'), compileBtn=document.getElementById('compile');
-let editIdx=-1, editStmt=null;
+let editIdx=-1;
 const el=(t,cls,html)=>{const d=document.createElement(t);if(cls)d.className=cls;if(html!==undefined)d.innerHTML=html;return d;};
+const STMT_HINT={suelo:'bloque de suelo en la fila de abajo',plataforma:'plataforma flotante',trampolin:'impulso alto',plataformaMovil:'plataforma que sube y baja',puerta:'la salida del nivel',bug:'glitch enemigo que camina'};
+function validateLV(){
+  const lv=LEVELS[li], errs=[];
+  if(lv.prog.length>lv.budget) errs.push('memoria llena: '+lv.prog.length+'/'+lv.budget+' líneas');
+  if(!lv.prog.some(x=>x.name==='puerta')) errs.push('sin puerta(x, y) no hay final');
+  return errs;
+}
 function buildIDE(){
   const lv=LEVELS[li];
   ideFile.textContent=lv.file;
   ideEdit.classList.add('hidden'); editIdx=-1;
-  ideMsg.textContent='toca un hueco ▓ para implementarlo. el borde discontinuo del nivel marca lo que falta.';
-  renderCode(); renderErr(); drawPreview(); updateCompile();
+  ideMsg.textContent='toca una línea para editarla, ✕ la borra, + añade una. todo el código es tuyo.';
+  renderCode(); renderErr(); drawPreview();
 }
 function renderErr(){
-  const n=errorsOf(LEVELS[li]);
-  ideErr.textContent=n>0?`● ${n} error${n>1?'es':''}`:'● 0 errores';
-  ideErr.classList.toggle('ok',n===0);
-}
-function updateCompile(){
-  const n=errorsOf(LEVELS[li]);
-  compileBtn.disabled=n>0;
-  compileBtn.textContent=n>0?`▶ COMPILAR (${n} error${n>1?'es':''})`:'▶ COMPILAR Y EJECUTAR';
-}
-function stmtText(st){
-  if(st.hole&&!st.set) return null;
-  const p=st.hole?st.set:st.p;
-  const vals=STMTS[st.name].sig.map(k=>p[k]!==undefined?p[k]:(st.name==='plataformaMovil'?2:'?'));
-  return `${st.name}(${vals.join(', ')})`;
+  const errs=validateLV();
+  ideErr.textContent=errs.length?('● '+errs[0]):('● listo — '+LEVELS[li].prog.length+'/'+LEVELS[li].budget+' líneas');
+  ideErr.classList.toggle('ok',errs.length===0);
+  compileBtn.disabled=errs.length>0;
+  compileBtn.textContent=errs.length?('▶ '+errs[0].slice(0,38)):'▶ COMPILAR Y EJECUTAR';
 }
 function renderCode(){
   const lv=LEVELS[li];
   ideCode.innerHTML='';
-  ideCode.appendChild(el('div','line',`<span class="ln">·</span><span class="cmt">// ${lv.name} — escribe las partes que faltan</span>`));
+  ideCode.appendChild(el('div','line',`<span class="ln">·</span><span class="cmt">// ${lv.name} — código completo, editable</span>`));
   lv.prog.forEach((st,i)=>{
     const line=el('div','line');
-    const txt=stmtText(st);
-    if(st.hole&&!st.set){
-      const nm=Object.keys(st.def)[0];
-      line.innerHTML=`<span class="ln">${i+1}</span><span class="kw">${nm}</span>(<button class="holebtn" data-i="${i}">▓▓ sin implementar</button>);`;
-      line.querySelector('button').onclick=()=>openEditor(i);
-    } else if(st.hole){
-      const nm=st.name;
-      line.innerHTML=`<span class="ln">${i+1}</span><span class="kw">${nm}</span>(<span class="ppwrap"></span>);`;
-      const wrap=line.querySelector('.ppwrap');
-      STMTS[nm].sig.forEach(k=>{
-        const b=el('button','pp',String(st.set[k])); b.onclick=()=>openEditor(i);
-        wrap.appendChild(b);
-        wrap.appendChild(document.createTextNode(', '));
-      });
-      wrap.lastChild.remove();
-      line.querySelectorAll('.pp').forEach((b,j)=>b.onclick=()=>openEditor(i,STMTS[nm].sig[j]));
-    } else {
-      line.innerHTML=`<span class="ln">${i+1}</span><span class="fixed">${stmtText(st)};</span>`;
-    }
+    const code=el('span','codewrap',`<span class="ln">${i+1}</span><span class="kw">${st.name}</span>(<span class="ppwrap"></span>);`);
+    line.appendChild(code);
+    const wrap=code.querySelector('.ppwrap');
+    const sig=STMTS[st.name].sig;
+    sig.forEach((k,j)=>{
+      const b=el('button','pp',String(st.p[k])); b.onclick=()=>openEditor(i,k);
+      wrap.appendChild(b);
+      if(j<sig.length-1) wrap.appendChild(document.createTextNode(', '));
+    });
+    const del=el('button','del','✕'); del.title='borrar línea';
+    del.onclick=e=>{ e.stopPropagation(); delLine(i); };
+    line.appendChild(del);
+    line.onclick=()=>openEditor(i);
     ideCode.appendChild(line);
   });
+  const add=el('button','addline','+ añadir instrucción');
+  add.onclick=()=>{ sfx.ui(); openEditor(-1); };
+  ideCode.appendChild(add);
+}
+function delLine(i){
+  sfx.ui();
+  const lv=LEVELS[li];
+  lv.prog.splice(i,1);
+  if(editIdx===i){ editIdx=-1; ideEdit.classList.add('hidden'); }
+  else if(editIdx>i) editIdx--;
+  refresh();
 }
 function openEditor(i,focusK){
-  const st=LEVELS[li].prog[i];
-  editIdx=i; editStmt=st.name;
+  const lv=LEVELS[li];
+  let st, isNew=false;
+  if(i<0){ isNew=true; st={name:null,p:{}}; }
+  else st=lv.prog[i];
+  editIdx=i;
   ideEdit.classList.remove('hidden');
   ideEdit.innerHTML='';
-  ideEdit.appendChild(el('h3',null,'instrucción:'));
+  ideEdit.appendChild(el('h3',null,isNew?'nueva instrucción:':'instrucción:'));
   const chips=el('div'); chips.id='stmtChips';
-  Object.keys(st.def).forEach(nm=>{
-    const b=el('button','chip2'+(nm===st.name?' sel':''),nm+'()');
+  Object.keys(STMTS).forEach(nm=>{
+    const b=el('button','chip2'+(st.name===nm?' sel':''),nm+'()');
+    b.title=STMT_HINT[nm]||'';
     b.onclick=()=>{
-      sfx.ui(); editStmt=nm; st.name=nm;
-      const def=st.def[nm]; st.set={};
-      for(const k of STMTS[nm].sig) st.set[k]=def[k][2];
-      openEditor(i); refresh();
+      sfx.ui();
+      if(st.name!==nm){ st.name=nm; st.p={}; for(const k of STMTS[nm].sig) st.p[k]=STMTS[nm].def[k][2]; }
+      if(isNew){ lv.prog.push(st); editIdx=lv.prog.length-1; }
+      openEditor(editIdx); refresh();
     };
     chips.appendChild(b);
   });
   ideEdit.appendChild(chips);
+  if(!st.name){ ideMsg.textContent='elige una instrucción y ajusta sus parámetros'; return; }
   ideEdit.appendChild(el('h3',null,'parámetros:'));
-  const def=st.def[st.name];
+  const def=STMTS[st.name].def;
   for(const k of STMTS[st.name].sig){
-    const [mn,mx]=def[k];
+    const mn=def[k][0], mx=def[k][1];
     const row=el('div','prow');
     row.appendChild(el('span','pk',k+' ='));
-    const minus=el('button',null,'−'), val=el('span','pv',String(st.set[k])), plus=el('button',null,'+');
-    const setv=v=>{ st.set[k]=Math.min(mx,Math.max(mn,v)); val.textContent=st.set[k]; sfx.ui(); refresh(); };
-    minus.onclick=()=>setv(st.set[k]-1);
-    plus.onclick=()=>setv(st.set[k]+1);
+    const minus=el('button',null,'−'), val=el('span','pv',String(st.p[k])), plus=el('button',null,'+');
+    const setv=v=>{ st.p[k]=Math.min(mx,Math.max(mn,v)); val.textContent=st.p[k]; sfx.ui(); refresh(); };
+    minus.onclick=()=>setv(st.p[k]-1);
+    plus.onclick=()=>setv(st.p[k]+1);
     row.append(minus,val,plus);
     ideEdit.appendChild(row);
     if(focusK===k) row.scrollIntoView?.({block:'nearest'});
   }
+  const done=el('button','chip2','listo ✓');
+  done.onclick=()=>{ sfx.back(); ideEdit.classList.add('hidden'); editIdx=-1; };
+  ideEdit.appendChild(done);
   refresh();
 }
-function refresh(){ renderCode(); renderErr(); drawPreview(); updateCompile(); }
+function refresh(){ renderCode(); renderErr(); drawPreview(); }
 function drawPreview(){
   const lv=LEVELS[li], W=lv.w;
   idePrev.width=W*8; idePrev.height=72;
@@ -929,6 +1034,7 @@ function drawPreview(){
     else if(ch==='D'){ c.fillStyle=PC[3]; c.fillRect(x*16+4,y*16-4,8,18); }
     else if(ch==='T'){ c.fillStyle=PC[2]; c.fillRect(x*16+4,y*16+6,8,6); }
     else if(ch==='C'){ c.fillStyle=PC[3]; c.fillRect(x*16+5,y*16+5,6,7); }
+    else if(ch==='W'){ c.fillStyle=PC[2]; c.fillRect(x*16+2,y*16+11,12,5); }
   }
   for(const m of compiled.movers){
     c.strokeStyle=PC[2]; c.setLineDash([4,4]);
@@ -936,17 +1042,15 @@ function drawPreview(){
     c.setLineDash([]);
     c.fillStyle=PC[2]; c.fillRect(m.x,m.py,m.w,8);
   }
-  for(const h of holesOf(lv)){
-    if(h.set) continue;
-    const r=h.rect;
-    c.strokeStyle=PC[3]; c.setLineDash([4,4]); c.globalAlpha=.8;
-    c.strokeRect(r[0]*16+2,r[1]*16+2,r[2]*16-4,r[3]*16-4);
-    c.setLineDash([]); c.globalAlpha=1;
+  for(const b of compiled.bugs){
+    c.fillStyle=PC[3];
+    c.fillRect(b.min+2,b.y,4,6); c.fillRect(b.max+6,b.y,4,6);
+    c.fillRect(b.x,b.y,12,8);
   }
   c.fillStyle=PC[3]; c.fillRect(lv.spawn[0]*16+4,lv.spawn[1]*16+2,6,10);
 }
 compileBtn.onclick=()=>{
-  if(errorsOf(LEVELS[li])>0) return;
+  if(validateLV().length) return;
   compileBtn.textContent='COMPILANDO...';
   sfx.compile();
   setTimeout(()=>closeIDE(true),550);
@@ -984,13 +1088,17 @@ function frame(now){
       while(acc>1/60&&steps<4){
         acc-=1/60; steps++;
         updateMovers(L);
+        updateBugs(L);
         if(state==='play'){
           camX=Math.min(Math.max(0,P.x-70),L.W*16-160);
           const r=stepPlayer(P,input,L);
           if(r==='jump') sfx.jump();
           else if(r==='tramp') sfx.tramp();
           else if(r==='coffee'){ sfx.coin(); toast('☕ café conseguido'); }
-          else if(r==='fall'){ sfx.die(); deaths++; glitchT=30; state='dead'; stateT=0; }
+          else if(r==='fall'||r==='spike'||r==='bug'){
+            sfx.die(); deaths++; glitchT=30; state='dead'; stateT=0; input.a=false;
+            deathReason=r==='fall'?'CAÍDA AL VACÍO':(r==='spike'?'¡PINCHOS!':'BUG: SIGSEGV');
+          }
           else if(r==='terminal'){ input.up=false; openIDE(); }
           else if(r==='door'){
             sfx.door(); state='complete'; stateT=0; input.a=false;
