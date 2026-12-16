@@ -31,19 +31,6 @@
     font-size:13px;white-space:nowrap;pointer-events:none;box-shadow:0 0 24px rgba(158,206,106,.25)}
   #toast.on{opacity:1}
 
-  /* ---- controles táctiles ---- */
-  #controls{position:fixed;inset:0;z-index:20;pointer-events:none}
-  #controls .pad{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));pointer-events:auto}
-  #dpad{left:16px;display:flex;align-items:center;gap:6px}
-  #ab{right:16px;display:flex;align-items:center;gap:10px}
-  .dbtn,.abtn{display:flex;align-items:center;justify-content:center;user-select:none;
-    background:rgba(20,32,24,.72);border:1px solid rgba(158,206,106,.45);color:var(--g3);
-    border-radius:10px;touch-action:none}
-  .dbtn{width:58px;height:58px;font-size:20px}
-  .abtn{width:66px;height:66px;border-radius:50%;font-size:22px;font-weight:700;color:var(--g2)}
-  .dbtn.press,.abtn.press{background:rgba(158,206,106,.35);border-color:var(--g3)}
-  #startBtn{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-    width:74px;height:26px;font-size:10px;border-radius:12px;color:var(--ink);letter-spacing:2px}
 
   /* ---- overlays ---- */
   .overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
@@ -120,20 +107,6 @@
 <div id="hint">arrastra para mirar el escritorio · toca la <b>DEVBOY</b> para jugar · toca el monitor para programar</div>
 <div id="toast"></div>
 
-<div id="controls" class="hidden">
-  <div class="pad" id="dpad">
-    <div class="dbtn" data-k="left">◀</div>
-    <div style="display:flex;flex-direction:column;gap:6px">
-      <div class="dbtn" data-k="up">▲</div>
-    </div>
-    <div class="dbtn" data-k="right">▶</div>
-  </div>
-  <div class="pad" id="ab">
-    <div class="abtn" data-k="b">B</div>
-    <div class="abtn" data-k="a">A</div>
-  </div>
-  <div class="dbtn" id="startBtn" data-k="start">START</div>
-</div>
 
 <div id="pause" class="overlay hidden">
   <div class="panel">
@@ -657,18 +630,28 @@ const logoTex=canvasTex(60,10,(c)=>{
 },3);
 plane(.34,.06,new THREE.MeshBasicMaterial({map:logoTex,transparent:true}),.02,.6,.083,gb);
 const led=box(.03,.03,.02,new THREE.MeshBasicMaterial({color:0xff4b4b}),-.3,1.16,.09,gb);
-const dpadV=box(.055,.17,.05,mat(0x2e2e33,.4),-.17,.42,.1,gb);
-const dpadH=box(.17,.055,.05,mat(0x2e2e33,.4),-.17,.42,.1,gb);
-const btnA=cyl(.07,.035,mat(0xa34d6e,.45),.16,.4,.1,gb); btnA.rotation.x=Math.PI/2;
-const btnB=cyl(.07,.035,mat(0xa34d6e,.45),.29,.3,.1,gb); btnB.rotation.x=Math.PI/2;
-const startB=box(.09,.03,.03,mat(0x8e8b84,.4),-.04,.17,.1,gb); startB.rotation.z=-.25;
-const selB=box(.09,.03,.03,mat(0x8e8b84,.4),.12,.15,.1,gb); selB.rotation.z=-.25;
+const dpadV=box(.06,.2,.05,mat(0x2e2e33,.4),-.17,.42,.1,gb);
+const dpadH=box(.2,.06,.05,mat(0x2e2e33,.4),-.17,.42,.1,gb);
+const btnA=cyl(.085,.04,mat(0xa34d6e,.45),.17,.41,.1,gb); btnA.rotation.x=Math.PI/2;
+const btnB=cyl(.085,.04,mat(0xa34d6e,.45),.31,.31,.1,gb); btnB.rotation.x=Math.PI/2;
+const startB=box(.1,.035,.03,mat(0x8e8b84,.4),-.04,.17,.1,gb); startB.rotation.z=-.25;
+const selB=box(.1,.035,.03,mat(0x8e8b84,.4),.13,.15,.1,gb); selB.rotation.z=-.25;
 const spk=[];
 for(let i=0;i<5;i++){ const s=box(.015,.09,.02,mat(0x9a978f,.5),.28+i*.032,.12,.095,gb); s.rotation.z=-.5; spk.push(s); }
-btnA.userData.key='a'; btnB.userData.key='b';
-dpadV.userData.key=null; dpadH.userData.key='dpad';
+const hitMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
+const hitL=box(.11,.15,.14,hitMat,-.245,.42,.11,gb);
+const hitR=box(.11,.15,.14,hitMat,-.095,.42,.11,gb);
+const hitU=box(.15,.10,.14,hitMat,-.17,.505,.11,gb);
+const hitA=box(.19,.19,.14,hitMat,.17,.41,.11,gb);
+const hitB=box(.19,.19,.14,hitMat,.31,.31,.11,gb);
+const hitSt=box(.15,.08,.12,hitMat,-.04,.17,.11,gb);
+hitL.userData.key='left'; hitR.userData.key='right'; hitU.userData.key='up';
+hitA.userData.key='a'; hitB.userData.key='b'; hitSt.userData.key='start';
+const hitTargets=[hitL,hitR,hitU,hitA,hitB,hitSt];
+const pressMap={a:btnA,b:btnB,left:dpadH,right:dpadH,up:dpadV,start:startB};
+for(const m of [btnA,btnB,dpadV,dpadH,startB]) m.userData.z0=m.position.z;
 const gbAnchor=new THREE.Object3D(); gbAnchor.position.set(0,.94,1.9); gb.add(gbAnchor);
-const gbHit=[gb.children[0],gb.children[1],gbScreen,dpadV,dpadH,btnA,btnB];
+const gbHit=[gb.children[0],gb.children[1],gbScreen,...hitTargets];
 gbGlow.position.set(1.05,1,.9);
 
 /* --- notas adhesivas --- */
@@ -734,8 +717,8 @@ view.addEventListener('pointerdown',e=>{
   audioInit();
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pointers.size===1) downPos={x:e.clientX,y:e.clientY};
-  if(camMode==='gb'&&state==='play'){
-    const hit=pickAt(e.clientX,e.clientY,[btnA,btnB]);
+  if(camMode==='gb'){
+    const hit=pickAt(e.clientX,e.clientY,hitTargets);
     if(hit){ const k=hit.object.userData.key; input[k]=true; pointers.get(e.pointerId).key=k; }
   }
 });
@@ -781,20 +764,9 @@ addEventListener('keyup',e=>{
   else if(e.key==='z'||e.key==='Z'||e.key===' '||e.key==='Enter')input.a=false;
   else if(e.key==='Escape')input.start=false;
 });
-document.querySelectorAll('#controls [data-k]').forEach(el=>{
-  const k=el.dataset.k;
-  const dn=e=>{e.preventDefault();audioInit();input[k]=true;el.classList.add('press');};
-  const up=e=>{e.preventDefault();input[k]=false;el.classList.remove('press');};
-  el.addEventListener('pointerdown',dn);
-  el.addEventListener('pointerup',up);
-  el.addEventListener('pointerleave',up);
-  el.addEventListener('pointercancel',up);
-});
-
 /* ============================ flujo ============================ */
 const homeBtn=document.getElementById('home'), muteBtn=document.getElementById('mute');
 const hintEl=document.getElementById('hint'), toastEl=document.getElementById('toast');
-const controlsEl=document.getElementById('controls');
 const pauseEl=document.getElementById('pause'), glitchEl=document.getElementById('glitch');
 let toastTimer=null;
 function toast(s,ms=2600){
@@ -809,7 +781,6 @@ function glitch(fn,ms=380){
 function setCam(mode){
   camMode=mode;
   homeBtn.classList.toggle('hidden',mode==='desk');
-  controlsEl.classList.toggle('hidden',mode!=='gb');
   hintEl.style.opacity=mode==='desk'?'1':'0';
 }
 function openGB(){
@@ -818,7 +789,7 @@ function openGB(){
     state='boot'; stateT=0; sfx.boot();
     if(!localStorage.getItem('devboy_seen')){
       localStorage.setItem('devboy_seen','1');
-      toast('la DEVBOY arranca con los niveles incompletos...',3200);
+      toast('usa los botones físicos: ◀ ▶ moverse · A saltar · START pausa',4200);
     }
   }
   setCam('gb');
@@ -998,8 +969,15 @@ function frame(now){
       if(state==='play') { pauseEl.classList.remove('hidden'); sfx.ui(); }
       else if(!pauseEl.classList.contains('hidden')) pauseEl.classList.add('hidden');
     }
-    if(state==='boot'&&stateT>2.4){ loadLevel(0); }
+    if(state==='boot'&&stateT>2.4||(state==='boot'&&input.a&&stateT>.4)){ input.a=false; loadLevel(0); }
     if(state==='inject'&&stateT>1.1){ state='play'; stateT=0; }
+    if(state==='title'&&input.a&&stateT>.4){ input.a=false; state='play'; stateT=0; sfx.ui(); }
+    if(state==='complete'&&input.a&&stateT>.8){
+      input.a=false;
+      if(li+1<LEVELS.length){ loadLevel(li+1); }
+      else { state='end'; stateT=0; }
+    }
+    if(state==='end'&&input.a&&stateT>1){ input.a=false; toDesk(); state='off'; }
     if((state==='play'||state==='dead')&&L&&P&&!paused){
       acc+=dt;
       let steps=0;
@@ -1024,13 +1002,6 @@ function frame(now){
           if(stateT>.9){ resetPlayer(); state='play'; stateT=0; toast('reintento: el código sigue ahí'); }
         }
       }
-      if(state==='complete'&&input.a&&stateT>.8){
-        input.a=false;
-        if(li+1<LEVELS.length){ loadLevel(li+1); }
-        else { state='end'; stateT=0; }
-      }
-      if(state==='end'&&input.a&&stateT>1){ input.a=false; toDesk(); state='off'; }
-      if(state==='title'&&input.a&&stateT>.4){ input.a=false; state='play'; stateT=0; sfx.ui(); }
     }
   }
   renderGame();
@@ -1040,6 +1011,7 @@ function frame(now){
   led.material.color.setHex(state==='off'?0x441111:0xff4b4b);
   screenGlow.intensity=2.6+Math.sin(now*.002)*.5;
 
+  for(const k in pressMap) pressMap[k].position.z=pressMap[k].userData.z0-(input[k]?.016:0);
   updateCamera(dt);
   renderer.render(scene,camera);
 }
