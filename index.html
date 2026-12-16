@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>OUROBOROS.EXE</title>
+<style>
+  :root{
+    --cs:36px; --bg:#0b0e12; --panel:#10151c; --line:#1d2630;
+    --ink:#c8d6d2; --dim:#5c6d70; --mint:#8affc1; --amber:#ffb057;
+    --red:#ff5d6c; --cyan:#6ee7ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:ui-monospace,'Cascadia Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    display:flex; align-items:center; justify-content:center;
+  }
+  body::after{
+    content:''; position:fixed; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 3px);
+  }
+  #app{ width:min(96vw,780px); display:flex; flex-direction:column; gap:10px; }
+
+  header{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    border:1px solid var(--line); background:var(--panel); padding:10px 14px;
+  }
+  #logo{ font-weight:700; letter-spacing:1px; color:var(--mint); white-space:nowrap;
+    text-shadow:0 0 12px rgba(138,255,193,.35); }
+  #logo::after{ content:'▮'; margin-left:2px; animation:blink 1.1s steps(1) infinite; }
+  @keyframes blink{ 50%{opacity:0} }
+  #lvl{ color:var(--dim); font-size:12px; }
+  #hud{ margin-left:auto; display:flex; gap:14px; align-items:center; font-size:13px; }
+  #hud .d{ color:var(--cyan) } #hud .k{ color:var(--red) }
+  .tbtn{ background:none; border:1px solid var(--line); color:var(--dim); font:inherit;
+    font-size:12px; padding:3px 9px; cursor:pointer; }
+  .tbtn:hover{ color:var(--mint); border-color:var(--mint) }
+
+  #stage{ position:relative; border:1px solid var(--line); background:var(--panel);
+    padding:16px; display:flex; justify-content:center; align-items:center; min-height:220px; }
+  #gridWrap{ position:relative; }
+  #grid{ display:grid; grid-template-columns:repeat(var(--cols,1), var(--cs));
+    grid-auto-rows:var(--cs); gap:2px; }
+  .cell{
+    position:relative; display:flex; align-items:center; justify-content:center;
+    font-size:calc(var(--cs)*.52); color:var(--dim);
+    background:#0d1218; border:1px solid #151d26; cursor:pointer; user-select:none;
+  }
+  .cell .g{ pointer-events:none }
+  .cell.free:hover{ outline:1px solid rgba(110,231,255,.55); background:#101a24 }
+  .cell.turn{ color:var(--amber); text-shadow:0 0 8px rgba(255,176,87,.35) }
+  .cell.wall{ background:#1a232e; border-color:#232f3c; cursor:default }
+  .cell.wall::before{ content:''; position:absolute; inset:4px; background:#26333f }
+  .cell.data{ color:var(--cyan); text-shadow:0 0 9px rgba(110,231,255,.55); cursor:default }
+  .cell.taken{ color:#2c4750; text-shadow:none; cursor:default }
+  .cell.exit{ color:var(--mint); text-shadow:0 0 11px rgba(138,255,193,.55); cursor:default }
+  .cell.start{ cursor:default }
+  .cell.burning{ animation:burnflick .3s steps(2) infinite; cursor:default }
+  @keyframes burnflick{
+    0%{ background:#191007; color:#7a4a1e }
+    100%{ background:#241505; color:var(--amber) }
+  }
+  .cell.void{
+    background:#04060a; border-color:#3a1218; cursor:default;
+    box-shadow:inset 0 0 12px rgba(255,93,108,.28);
+  }
+  .cell.next{ outline:1px dashed rgba(138,255,193,.4); outline-offset:-1px }
+
+  #pointer{
+    position:absolute; top:0; left:0; width:var(--cs); height:var(--cs); z-index:5;
+    display:flex; align-items:center; justify-content:center; pointer-events:none;
+    color:#eafff4; font-size:calc(var(--cs)*.46);
+    transition:transform linear; will-change:transform;
+  }
+  #pointer .tri{ filter:drop-shadow(0 0 7px rgba(138,255,193,.9)) }
+  .ghost{
+    position:absolute; top:0; left:0; width:var(--cs); height:var(--cs); z-index:4;
+    display:flex; align-items:center; justify-content:center; pointer-events:none;
+    color:rgba(138,255,193,.28); font-size:calc(var(--cs)*.46);
+    animation:ghostfade .45s ease-out forwards;
+  }
+  @keyframes ghostfade{ to{ opacity:0 } }
+  #fx{ position:absolute; inset:0; pointer-events:none; z-index:6 }
+  .p{ position:absolute; width:5px; height:5px; background:var(--cyan);
+    box-shadow:0 0 6px var(--cyan); animation:fly .6s ease-out forwards }
+  .p.r{ background:var(--red); box-shadow:0 0 6px var(--red) }
+  @keyframes fly{ to{ transform:translate(var(--dx),var(--dy)) scale(.2); opacity:0 } }
+
+  #msg{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    z-index:8; pointer-events:none; white-space:nowrap; font-size:15px; font-weight:700;
+    opacity:0; transition:opacity .18s; text-shadow:0 0 14px currentColor;
+  }
+  #msg.on{ opacity:1 }
+  #msg.bad{ color:var(--red) } #msg.good{ color:var(--mint) } #msg.warn{ color:var(--amber) }
+
+  #beatbar{ height:4px; background:var(--line); position:relative; overflow:hidden }
+  #beatfill{ position:absolute; inset:0; background:var(--mint); opacity:.65;
+    transform-origin:left; transform:scaleX(0) }
+
+  footer{ display:flex; justify-content:space-between; font-size:11px; color:var(--dim) }
+
+  #flash{ position:fixed; inset:0; background:var(--red); opacity:0; pointer-events:none; z-index:15 }
+  #flash.on{ animation:fl .5s ease-out }
+  @keyframes fl{ 0%{opacity:.32} 100%{opacity:0} }
+  .shake{ animation:shk .4s }
+  @keyframes shk{
+    0%,100%{transform:none} 20%{transform:translate(-6px,2px)}
+    40%{transform:translate(5px,-3px)} 60%{transform:translate(-4px,-2px)}
+    80%{transform:translate(3px,2px)}
+  }
+
+  #overlay{ position:fixed; inset:0; background:rgba(5,8,11,.9); z-index:20;
+    display:flex; align-items:center; justify-content:center; }
+  #overlay.hidden{ display:none }
+  .panel{ width:min(92vw,560px); border:1px solid var(--line); background:var(--panel);
+    padding:28px 30px; max-height:92vh; overflow:auto }
+  .panel h1{ color:var(--mint); font-size:22px; letter-spacing:1px; margin-bottom:4px;
+    text-shadow:0 0 14px rgba(138,255,193,.3) }
+  .panel h1::after{ content:'▮'; animation:blink 1.1s steps(1) infinite; }
+  .panel .sub{ color:var(--dim); font-size:12px; margin-bottom:14px }
+  .panel .hint{ color:var(--amber); font-size:13px; margin-bottom:6px; line-height:1.6 }
+  .panel ul{ list-style:none; font-size:13px; line-height:1.95 }
+  .panel li b{ color:var(--cyan); font-weight:600 }
+  .panel .r{ color:var(--red) } .panel .a{ color:var(--amber) } .panel .m{ color:var(--mint) }
+  .panel p.tag{ margin-top:14px; font-size:13px; color:var(--ink) }
+  .big{ margin-top:20px; font:inherit; background:var(--mint); color:#06231a; border:none;
+    padding:10px 26px; font-size:14px; font-weight:700; cursor:pointer; letter-spacing:1px }
+  .big:hover{ filter:brightness(1.12) }
+  .big.alt{ background:none; border:1px solid var(--line); color:var(--dim); margin-left:10px }
+  .big.alt:hover{ color:var(--mint); border-color:var(--mint) }
+  .keys{ margin-top:16px; font-size:11px; color:var(--dim) }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="logo">OUROBOROS.EXE</div>
+    <div id="lvl"></div>
+    <div id="hud">
+      <span><span class="d">◆</span> <span id="hData">0/0</span></span>
+      <span><span class="k">☠</span> <span id="hDeaths">0</span></span>
+      <button class="tbtn" id="bHelp" title="ayuda [H]">?</button>
+      <button class="tbtn" id="bSound" title="sonido [M]">♪</button>
+      <button class="tbtn" id="bRestart" title="reiniciar nivel [R]">↺</button>
+    </div>
+  </header>
+  <div id="stage">
+    <div id="gridWrap">
+      <div id="grid"></div>
+      <div id="pointer"><span class="tri">►</span></div>
+      <div id="fx"></div>
+    </div>
+    <div id="msg"></div>
+  </div>
+  <div id="beatbar"><div id="beatfill"></div></div>
+  <footer><span>clic: reescribir casilla</span><span>espacio pausa · R reiniciar · M sonido</span></footer>
+</div>
+
+<div id="flash"></div>
+<div id="overlay" class="hidden"><div class="panel" id="panel"></div></div>
+
+<script>
+'use strict';
+
+/* ---------- niveles ---------- */
+const LEVELS = [
+  { name:'hola.exe', beat:420,
+    hint:'haz clic en la casilla de delante y conviértela en ↱ antes de que el puntero llegue.',
+    map:[
+      '#######',
+      '#S..*.#',
+      '#....E#',
+      '#######',
+    ]},
+  { name:'doblez', beat:400,
+    hint:'puedes reescribir varias casillas: planifica la ruta completa.',
+    map:[
+      '########',
+      '#S..*..#',
+      '####.#*#',
+      '#E.....#',
+      '########',
+    ]},
+  { name:'cenizas', beat:380,
+    hint:'todo lo que pisas arde: 4 pulsos después es vacío sólido. no vuelvas por ahí.',
+    map:[
+      '#########',
+      '#S....*.#',
+      '#.#####.#',
+      '#....##*#',
+      '#...E.#.#',
+      '#...*...#',
+      '#########',
+    ]},
+  { name:'bucle.infinito', beat:360,
+    hint:'estás a punto de entrar en un bucle, y los bucles se comen a sí mismos. reescribe el cuadrado antes de que se ejecute dos veces.',
+    map:[
+      '#########',
+      '#SR.R...#',
+      '#.......#',
+      '#.R*R...#',
+      '#.......#',
+      '#.*...E.#',
+      '#########',
+    ]},
+  { name:'encrucijada', beat:340,
+    hint:'cuatro giros bien colocados. respira y cuenta pulsos.',
+    map:[
+      '##########',
+      '#S.......#',
+      '#.######.#',
+      '#..*..*..#',
+      '#.######.#',
+      '#....E...#',
+      '##########',
+    ]},
+  { name:'contrarreloj', beat:310,
+    hint:'más rápido. no mires atrás.',
+    map:[
+      '##########',
+      '#S...*...#',
+      '#######..#',
+      '#...**...#',
+      '#..#######',
+      '#......E.#',
+      '##########',
+    ]},
+  { name:'ouroboros', beat:310,
+    hint:'el anillo se quema al recorrerlo. encuentra la salida antes de cerrar el círculo.',
+    map:[
+      '###########',
+      '#S..*...*.#',
+      '#.#######.#',
+      '#.*.###...#',
+      '#.#.###.#.#',
+      '#....E....#',
+      '#.#######.#',
+      '#..*......#',
+      '###########',
+    ]},
+];
+
+const FUSE = 4;
+const DIRS = [[1,0],[0,1],[-1,0],[0,-1]]; // R D L U
+const GLYPH = { empty:'·', L:'↰', R:'↱', data:'◆', taken:'◇', exit:'▣', start:'·', void:'', wall:'' };
+const NAMES = { hola:'hola.exe' };
+
+/* ---------- estado ---------- */
+let li = 0, grid = [], W = 0, H = 0, cs = 36, pitch = 38;
+let pointer = { x:1, y:1, dir:0 }, angle = 0;
+let beatMs = 400, beatCount = 0, acc = 0, lastT = 0;
+let mode = 'intro'; // intro | levelintro | run | paused | dead | clear | end
+let dataTotal = 0, dataGot = 0, deaths = 0, steps = 0, totalSteps = 0;
+let unlocked = Math.min(+(localStorage.getItem('ouro.unlocked') || 0), LEVELS.length - 1);
+let muted = localStorage.getItem('ouro.mute') === '1';
+let raf = null, pendingTimer = null;
+
+/* ---------- dom ---------- */
+const $ = s => document.querySelector(s);
+const gridEl = $('#grid'), wrapEl = $('#gridWrap'), pointerEl = $('#pointer');
+const fxEl = $('#fx'), msgEl = $('#msg'), stageEl = $('#stage');
+const overlayEl = $('#overlay'), panelEl = $('#panel'), flashEl = $('#flash');
+
+/* ---------- audio ---------- */
+let ac = null;
+function audio(){ if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } return ac; }
+function tone(f, dur, type, vol, slideTo){
+  if(muted) return; const a = audio(); if(!a) return;
+  try{
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+    o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
+    g.gain.setValueAtTime(vol || .03, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .02);
+  }catch(e){}
+}
+const sTick  = () => tone(beatCount % 2 ? 620 : 700, .03, 'square', .012);
+const sTurn  = () => tone(500, .05, 'square', .022);
+const sPick  = () => { tone(740, .07, 'square', .04); setTimeout(() => tone(1108, .1, 'square', .035), 60); };
+const sEdit  = () => tone(980, .035, 'square', .025);
+const sNo    = () => tone(170, .06, 'square', .03);
+const sVoid  = () => tone(150, .13, 'sawtooth', .028, 55);
+const sCrash = () => { tone(320, .45, 'sawtooth', .07, 55); tone(90, .45, 'square', .05, 40); };
+const sWin   = () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .12, 'square', .04), i * 90));
+
+/* ---------- nivel ---------- */
+function loadLevel(i, showIntro){
+  li = i;
+  const L = LEVELS[i];
+  W = Math.max(...L.map.map(r => r.length));
+  H = L.map.length;
+  beatMs = L.beat; beatCount = 0; acc = 0; steps = 0;
+  dataTotal = 0; dataGot = 0; dead = false; won = false;
+  grid = [];
+  const rows = L.map.map(r => r.padEnd(W, '#'));
+  for(let y = 0; y < H; y++){
+    const row = [];
+    for(let x = 0; x < W; x++){
+      const ch = rows[y][x];
+      let t = 'empty';
+      if(ch === '#') t = 'wall';
+      else if(ch === 'S') t = 'start';
+      else if(ch === '*'){ t = 'data'; dataTotal++; }
+      else if(ch === 'E') t = 'exit';
+      else if(ch === 'L') t = 'L';
+      else if(ch === 'R') t = 'R';
+      row.push({ t, burn:0, el:null });
+    }
+    grid.push(row);
+  }
+  layout();
+  buildDom();
+  const s = findStart();
+  pointer = { x:s.x, y:s.y, dir:0 }; angle = 0;
+  renderPointer(true);
+  updateHUD();
+  clearNext();
+  if(showIntro) showLevelIntro();
+  else startRun(250);
+}
+function findStart(){
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++)
+    if(grid[y][x].t === 'start') return { x, y };
+  return { x:1, y:1 };
+}
+function layout(){
+  const availW = Math.min(window.innerWidth * .96, 780) - 34;
+  const availH = window.innerHeight - 250;
+  cs = Math.max(18, Math.min(44, Math.floor(Math.min(availW / W, availH / H))));
+  pitch = cs + 2;
+  document.documentElement.style.setProperty('--cs', cs + 'px');
+  gridEl.style.setProperty('--cols', W);
+  pointerEl.style.transitionDuration = Math.round(beatMs * .75) + 'ms';
+}
+function buildDom(){
+  gridEl.innerHTML = '';
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const c = grid[y][x];
+    const d = document.createElement('div');
+    d.className = 'cell';
+    d.dataset.x = x; d.dataset.y = y;
+    const g = document.createElement('span');
+    g.className = 'g';
+    d.appendChild(g);
+    c.el = d; c.g = g;
+    drawCell(x, y);
+    gridEl.appendChild(d);
+  }
+}
+function isFree(c){ return (c.t === 'empty' || c.t === 'L' || c.t === 'R') && c.burn === 0; }
+function drawCell(x, y){
+  const c = grid[y][x], d = c.el;
+  let cls = 'cell';
+  if(c.t === 'wall') cls += ' wall';
+  else if(c.t === 'data') cls += ' data';
+  else if(c.t === 'taken') cls += ' taken';
+  else if(c.t === 'exit') cls += ' exit';
+  else if(c.t === 'void') cls += ' void';
+  else if(c.t === 'L' || c.t === 'R') cls += ' turn';
+  else if(c.t === 'start') cls += ' start';
+  if(c.burn > 0) cls += ' burning';
+  if(isFree(c)) cls += ' free';
+  d.className = cls;
+  c.g.textContent = GLYPH[c.t] || '';
+}
+
+/* ---------- puntero ---------- */
+function renderPointer(snap){
+  const tr = 'translate(' + (pointer.x * pitch) + 'px,' + (pointer.y * pitch) + 'px) rotate(' + angle + 'deg)';
+  if(snap){
+    pointerEl.style.transition = 'none';
+    pointerEl.style.transform = tr;
+    void pointerEl.offsetWidth;
+    pointerEl.style.transition = '';
+    pointerEl.style.transitionDuration = Math.round(beatMs * .75) + 'ms';
+  } else {
+    pointerEl.style.transform = tr;
+  }
+}
+function spawnGhost(){
+  const g = document.createElement('div');
+  g.className = 'ghost';
+  g.textContent = '►';
+  g.style.transform = 'translate(' + (pointer.x * pitch) + 'px,' + (pointer.y * pitch) + 'px)';
+  wrapEl.appendChild(g);
+  setTimeout(() => g.remove(), 460);
+}
+let nextCell = null;
+function clearNext(){ if(nextCell){ nextCell.el.classList.remove('next'); nextCell = null; } }
+function markNext(){
+  clearNext();
+  const [dx, dy] = DIRS[pointer.dir];
+  const nx = pointer.x + dx, ny = pointer.y + dy;
+  if(nx < 0 || ny < 0 || nx >= W || ny >= H) return;
+  const c = grid[ny][nx];
+  if(c.t === 'wall' || c.t === 'void') return;
+  nextCell = c; c.el.classList.add('next');
+}
+
+/* ---------- bucle ---------- */
+function loop(ts){
+  if(mode === 'run'){
+    acc += ts - lastT;
+    let guard = 0;
+    while(acc >= beatMs && guard++ < 4){
+      acc -= beatMs;
+      step();
+      if(mode !== 'run') { acc = 0; break; }
+    }
+    $('#beatfill').style.transform = 'scaleX(' + Math.min(1, acc / beatMs) + ')';
+  }
+  lastT = ts;
+  raf = requestAnimationFrame(loop);
+}
+function step(){
+  beatCount++;
+  let voided = false;
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const c = grid[y][x];
+    if(c.burn > 0){
+      c.burn--;
+      if(c.burn === 0){ c.t = 'void'; drawCell(x, y); voided = true; }
+      else drawCell(x, y);
+    }
+  }
+  if(voided) sVoid();
+  sTick();
+
+  const [dx, dy] = DIRS[pointer.dir];
+  const nx = pointer.x + dx, ny = pointer.y + dy;
+  if(nx < 0 || ny < 0 || nx >= W || ny >= H) return crash('fuera de rango');
+  const c = grid[ny][nx];
+  if(c.t === 'wall') return crash('choque contra ▮');
+  if(c.t === 'void') return crash('el vacío te consumió');
+
+  spawnGhost();
+  pointer.x = nx; pointer.y = ny;
+  steps++; totalSteps++;
+  renderPointer(false);
+
+  if(c.t === 'L'){ pointer.dir = (pointer.dir + 3) % 4; angle -= 90; sTurn(); }
+  else if(c.t === 'R'){ pointer.dir = (pointer.dir + 1) % 4; angle += 90; sTurn(); }
+  else if(c.t === 'data'){
+    c.t = 'taken'; drawCell(nx, ny);
+    dataGot++; updateHUD(); sPick(); burst(nx, ny, false);
+    if(dataGot === dataTotal) msg('todos los ◆: busca ▣', 'good', 1200);
+  }
+  else if(c.t === 'exit'){
+    if(dataGot === dataTotal) return winLevel();
+    msg('faltan ' + (dataTotal - dataGot) + ' ◆', 'warn', 900);
+  }
+
+  if((c.t === 'empty' || c.t === 'L' || c.t === 'R') && c.burn === 0){
+    c.burn = FUSE; drawCell(nx, ny);
+  }
+  renderPointer(false);
+  markNext();
+}
+
+/* ---------- fin / crash ---------- */
+let dead = false, won = false;
+function crash(reason){
+  mode = 'dead'; dead = true;
+  deaths++; updateHUD();
+  sCrash();
+  flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on');
+  stageEl.classList.remove('shake'); void stageEl.offsetWidth; stageEl.classList.add('shake');
+  burst(pointer.x, pointer.y, true);
+  msg('SIGSEGV: ' + reason, 'bad', 900);
+  clearNext();
+  pendingTimer = setTimeout(() => { loadLevel(li, false); }, 1000);
+}
+function winLevel(){
+  mode = 'clear'; won = true;
+  sWin(); clearNext();
+  if(li + 1 > unlocked){ unlocked = Math.min(li + 1, LEVELS.length - 1); localStorage.setItem('ouro.unlocked', unlocked); }
+  const last = li === LEVELS.length - 1;
+  msg(last ? 'programa completado' : 'nivel superado ▸', 'good', 1400);
+  pendingTimer = setTimeout(() => {
+    if(last) showEndPanel();
+    else loadLevel(li + 1, true);
+  }, 1400);
+}
+
+/* ---------- edición ---------- */
+const CYCLE = ['empty', 'L', 'R'];
+gridEl.addEventListener('click', e => {
+  if(mode !== 'run') return;
+  const d = e.target.closest('.cell');
+  if(!d) return;
+  const x = +d.dataset.x, y = +d.dataset.y;
+  const c = grid[y][x];
+  if(!isFree(c)){ sNo(); return; }
+  const idx = CYCLE.indexOf(c.t);
+  c.t = CYCLE[(idx + 1) % CYCLE.length];
+  drawCell(x, y);
+  sEdit();
+  markNext();
+});
+
+/* ---------- fx ---------- */
+function burst(x, y, red){
+  for(let i = 0; i < 10; i++){
+    const s = document.createElement('span');
+    s.className = 'p' + (red ? ' r' : '');
+    const a = Math.random() * Math.PI * 2, r = 14 + Math.random() * 26;
+    s.style.left = (x * pitch + cs / 2) + 'px';
+    s.style.top = (y * pitch + cs / 2) + 'px';
+    s.style.setProperty('--dx', Math.cos(a) * r + 'px');
+    s.style.setProperty('--dy', Math.sin(a) * r + 'px');
+    fxEl.appendChild(s);
+    setTimeout(() => s.remove(), 650);
+  }
+}
+let msgTimer = null;
+function msg(text, cls, ms){
+  msgEl.textContent = text;
+  msgEl.className = 'on ' + (cls || '');
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => { msgEl.className = ''; }, ms || 1000);
+}
+
+/* ---------- hud / paneles ---------- */
+function updateHUD(){
+  $('#hData').textContent = dataGot + '/' + dataTotal;
+  $('#hDeaths').textContent = deaths;
+  $('#lvl').textContent = 'nivel ' + (li + 1) + '/' + LEVELS.length + ' — ' + LEVELS[li].name;
+  $('#bSound').textContent = muted ? '♪̸' : '♪';
+}
+function showPanel(html){ panelEl.innerHTML = html; overlayEl.classList.remove('hidden'); }
+function hidePanel(){ overlayEl.classList.add('hidden'); }
+
+const RULES = `
+  <ul>
+    <li><span class="m">▸</span> eres el puntero de un programa que se ejecuta solo: avanza una casilla por pulso, siempre.</li>
+    <li><span class="m">▸</span> cada casilla que pisas se ejecuta… y empieza a arder.</li>
+    <li><span class="m">▸</span> tras <b>4 pulsos</b> se vuelve <span class="r">vacío sólido</span>: tocarlo es SIGSEGV.</li>
+    <li><span class="m">▸</span> haz <b>clic</b> en cualquier casilla libre para reescribirla:
+      <b>·</b> vacío · <span class="a">↰</span> gira izquierda · <span class="a">↱</span> gira derecha.</li>
+    <li><span class="m">▸</span> recoge todos los <b>◆</b> y alcanza la salida <span class="m">▣</span>.</li>
+  </ul>
+  <p class="tag">tu código se consume.<br>reescríbelo más rápido de lo que arde.</p>`;
+
+function showIntro(){
+  mode = 'intro';
+  const cont = unlocked > 0
+    ? '<button class="big alt" id="bCont">continuar ▸ nivel ' + (unlocked + 1) + '</button>' : '';
+  showPanel(
+    '<h1>OUROBOROS.EXE</h1>' +
+    '<div class="sub">un programa que se come a sí mismo</div>' +
+    RULES +
+    '<button class="big" id="bStart">▸ empezar</button>' + cont +
+    '<div class="keys">espacio: pausa · R: reiniciar nivel · M: sonido · ?: ayuda</div>'
+  );
+  $('#bStart').onclick = () => { audio(); loadLevel(0, true); };
+  const bc = $('#bCont');
+  if(bc) bc.onclick = () => { audio(); loadLevel(unlocked, true); };
+}
+function showLevelIntro(){
+  mode = 'levelintro';
+  const L = LEVELS[li];
+  showPanel(
+    '<div class="sub">nivel ' + (li + 1) + ' / ' + LEVELS.length + ' · ' + (beatMs + ' ms/pulso') + '</div>' +
+    '<h1>' + L.name + '</h1>' +
+    '<p class="hint">' + L.hint + '</p>' +
+    RULES.replace(/<ul>/, '<ul style="display:none">').replace(/<p class="tag">[\s\S]*?<\/p>/, '') +
+    '<button class="big" id="bRun">▸ ejecutar</button>'
+  );
+  $('#bRun').onclick = () => { audio(); startRun(0); };
+}
+function showPause(){
+  showPanel('<h1>PAUSA</h1><div class="sub">el reloj también descansa</div>' +
+    '<button class="big" id="bResume">▸ continuar</button>');
+  $('#bResume').onclick = () => resume();
+}
+function showHelp(){
+  if(mode === 'run') pause(false);
+  showPanel('<h1>AYUDA</h1><div class="sub">OUROBOROS.EXE — manual del puntero</div>' + RULES +
+    '<button class="big" id="bBack">▸ volver</button>');
+  $('#bBack').onclick = () => {
+    hidePanel();
+    if(mode === 'paused') showPause(); else resume();
+  };
+}
+function showEndPanel(){
+  mode = 'end';
+  showPanel(
+    '<h1>código 0</h1>' +
+    '<div class="sub">el programa terminó correctamente. la serpiente se comió su cola entera.</div>' +
+    '<ul><li>pulsos ejecutados: <b>' + totalSteps + '</b></li>' +
+    '<li>SIGSEGV sufridos: <b>' + deaths + '</b></li></ul>' +
+    '<button class="big" id="bAgain">▸ jugar de nuevo</button>'
+  );
+  $('#bAgain').onclick = () => {
+    deaths = 0; totalSteps = 0; unlocked = 0;
+    localStorage.setItem('ouro.unlocked', 0);
+    loadLevel(0, true);
+  };
+}
+
+/* ---------- flujo ---------- */
+function startRun(delay){
+  clearTimeout(pendingTimer);
+  hidePanel();
+  mode = 'run'; dead = false; won = false; acc = 0;
+  setTimeout(() => { lastT = performance.now(); }, 0);
+  msg(LEVELS[li].name, 'warn', 900);
+  markNext();
+}
+function pause(showP){
+  if(mode !== 'run') return;
+  mode = 'paused';
+  if(showP !== false) showPause();
+}
+function resume(){
+  if(mode !== 'paused') return;
+  hidePanel();
+  mode = 'run'; acc = 0; lastT = performance.now();
+}
+
+/* ---------- input ---------- */
+document.addEventListener('keydown', e => {
+  if(e.key === ' '){ e.preventDefault(); if(mode === 'run') pause(); else if(mode === 'paused') resume(); }
+  else if(e.key === 'r' || e.key === 'R'){ if(mode === 'run' || mode === 'paused'){ clearTimeout(pendingTimer); hidePanel(); loadLevel(li, false); } }
+  else if(e.key === 'm' || e.key === 'M'){ toggleSound(); }
+  else if(e.key === 'h' || e.key === 'H' || e.key === '?'){ if(mode !== 'intro' && mode !== 'end') showHelp(); }
+});
+function toggleSound(){
+  muted = !muted;
+  localStorage.setItem('ouro.mute', muted ? '1' : '0');
+  updateHUD();
+}
+$('#bSound').onclick = toggleSound;
+$('#bRestart').onclick = () => { if(mode !== 'intro' && mode !== 'end'){ clearTimeout(pendingTimer); hidePanel(); loadLevel(li, false); } };
+$('#bHelp').onclick = () => { if(mode !== 'intro' && mode !== 'end') showHelp(); };
+window.addEventListener('blur', () => { if(mode === 'run') pause(); });
+window.addEventListener('resize', () => { if(grid.length){ layout(); renderPointer(true); } });
+
+/* ---------- arranque ---------- */
+loadLevel(0, false);          // precarga nivel 1 detrás del panel
+mode = 'intro';
+showIntro();
+lastT = performance.now();
+raf = requestAnimationFrame(loop);
+</script>
+</body>
+</html>
